@@ -29,7 +29,11 @@ Linux is the only supported platform in this release. See [`platforms/linux/READ
 
 ## Screenshots
 
-> **Screenshots — coming soon.** Genuine screenshots have not been added to this repository yet. The HUD is a frameless, smoked-glass panel that adapts its accent colours to the current album artwork, with an optional lyrics drawer and expanded details/settings view.
+<p align="center">
+  <img src="assets/screenshots/wubby-desktop.png" width="1000" alt="Wubby compact HUD showing the currently playing track, album artwork, playback source, controls and visualizer on a Linux desktop">
+</p>
+
+*Wubby's compact HUD showing a connected Spotify session on Linux (X11), with album-art theming, playback source, controls, seek bar, volume and visualizer.*
 
 ---
 
@@ -225,7 +229,7 @@ Runtime log: `~/.cache/wubby.log`.
 - **Optional Web API access uses PKCE.** The app uses OAuth 2.0 Authorization Code + PKCE (`S256`) with a loopback-only listener on `127.0.0.1:8888/callback` and validates the OAuth `state`. No Client Secret is used, requested or stored.
 - **Credentials stay local.** Your Client ID, access token, refresh token and profile summary are stored in `~/.config/wubby/auth.json` with mode `0600` inside a `0700` directory. HUD preferences are in `state.json` with mode `0600`. The local control socket `~/.cache/wubby.sock` is also `0600`.
 - **Never share `auth.json`.** Treat tokens and your personal Client ID as private. Do not paste them into issues, screenshots or chat. Use `~/.local/bin/wubby --disconnect` to remove stored tokens.
-- **No Spotify branding or secrets are bundled.** All artwork and icons in this repository are original project assets; no Client ID, token or personal configuration is included.
+- **No Spotify branding or secrets are bundled.** The Wubby icon is an original project asset; the README screenshot is an authentic capture that incidentally includes third-party album artwork and browser interface elements (see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)). No Client ID, token or personal configuration is included.
 
 More detail: [`docs/architecture.md`](docs/architecture.md) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 

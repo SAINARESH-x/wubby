@@ -31,6 +31,10 @@ Wubby is licensed under **GPL-3.0-or-later** (see `LICENSE`). It is a single-fil
 | LRCLIB (`https://lrclib.net`) | Optional lyrics lookup (title, artist, album, duration) | Governed by LRCLIB's own terms. No service code is bundled. |
 | Album artwork URLs reported via MPRIS | Album art display | Fetched by the app from the URL/local file Spotify provides. |
 
+## Screenshots
+
+- `assets/screenshots/wubby-desktop.png` is an authentic screenshot of Wubby running on Linux. Third-party elements visible incidentally in the screenshot (including album artwork and portions of the GitHub interface) remain the property of their respective owners and are not licensed under this project's GPL-3.0-or-later license. The screenshot is included only to document the application.
+
 ## License compatibility notes
 
 - The application imports **PyQt5**, which is distributed under GPL-3.0 (or a commercial license). Distributing the combined application under **GPL-3.0-or-later** keeps the project compatible with PyQt5's GPL terms and with the GPL-2.0-or-later/ LGPL-2.1-or-later/ LGPL-3.0-or-later tools that are invoked as separate processes.
