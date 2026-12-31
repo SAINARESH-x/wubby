@@ -23,7 +23,7 @@ config/
 *.tmp
 *.bak
 *.backup
-spotify-cyber-hud.bak*
+wubby.bak*
 backups/
 
 # Build and release artifacts

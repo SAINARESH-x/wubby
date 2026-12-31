@@ -1,19 +1,19 @@
-# Contributing to Spotify Cyber HUD
+# Contributing to Wubby
 
-Thanks for your interest in improving Spotify Cyber HUD! This is an independent community project for Linux (X11). Windows and macOS are "Coming Soon" and development for them has not started; please keep issues and pull requests focused on the supported Linux release unless a maintainer has agreed otherwise.
+Thanks for your interest in improving Wubby! This is an independent community project for Linux (X11). Windows and macOS are "Coming Soon" and development for them has not started; please keep issues and pull requests focused on the supported Linux release unless a maintainer has agreed otherwise.
 
 ## Reporting bugs
 
 Please open a GitHub issue with:
 
 - Your distribution, desktop environment, and whether the session is **X11 or Wayland** (Wayland is currently unsupported; reports are still useful for tracking).
-- The release version (for example v0.1.0).
+- The release version (for example v0.2.0).
 - Clear steps to reproduce and the exact error message.
 - Relevant terminal output or log lines with personal information removed.
 
 **Never include any of the following in issues, pull requests, screenshots or commits:**
 
-- `~/.config/spotify-cyber-hud/auth.json`
+- `~/.config/wubby/auth.json`
 - OAuth access or refresh tokens
 - Your Spotify Client ID or Client Secret
 - `state.json` or personal listening/playlist data
@@ -32,29 +32,29 @@ If you are reporting a security vulnerability, do not publish secrets or exploit
 2. Clone your fork and create a branch:
 
    ```bash
-   git clone https://github.com/<your-fork>/spotify-cyber-hud.git
-   cd spotify-cyber-hud
+   git clone https://github.com/<your-fork>/wubby.git
+   cd wubby
    git switch -c fix/short-description
    ```
 
-3. The application is a single Python file, `src/spotify-cyber-hud.py`. You can run it directly:
+3. The application is a single Python file, `src/wubby.py`. You can run it directly:
 
    ```bash
-   python3 src/spotify-cyber-hud.py
+   python3 src/wubby.py
    ```
 
-   The app reads and writes `~/.config/spotify-cyber-hud/` and uses `~/.cache/spotify-cyber-hud.sock` / `.log`. If you already use the HUD daily, test changes with a separate user account or an isolated `HOME` so you do not disturb your working setup or credentials. The app still talks to the real desktop session's MPRIS/X11, so avoid destructive experiments.
+   The app reads and writes `~/.config/wubby/` and uses `~/.cache/wubby.sock` / `.log`. If you already use the HUD daily, test changes with a separate user account or an isolated `HOME` so you do not disturb your working setup or credentials. The app still talks to the real desktop session's MPRIS/X11, so avoid destructive experiments.
 
 4. Validate syntax and imports before opening a pull request:
 
    ```bash
-   python3 -c "compile(open('src/spotify-cyber-hud.py', encoding='utf-8').read(), 'spotify-cyber-hud.py', 'exec'); print('syntax OK')"
+   python3 -c "compile(open('src/wubby.py', encoding='utf-8').read(), 'wubby.py', 'exec'); print('syntax OK')"
    python3 -c "import PyQt5.QtCore, PyQt5.QtGui, PyQt5.QtNetwork, PyQt5.QtWidgets; print('imports OK')"
    bash -n installer/linux/install.sh
    bash -n installer/linux/uninstall.sh
    ```
 
-5. When changing scripts or packaging, test the installer and uninstaller against a temporary `HOME` (never against real credentials) and check that the installed file matches `src/spotify-cyber-hud.py`.
+5. When changing scripts or packaging, test the installer and uninstaller against a temporary `HOME` (never against real credentials) and check that the installed file matches `src/wubby.py`.
 
 ## Guidelines
 

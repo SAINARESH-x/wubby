@@ -1,6 +1,6 @@
 # Architecture
 
-Spotify Cyber HUD is a single-file PyQt5 desktop application (`src/spotify-cyber-hud.py`, about 8,300 lines) plus a thin Linux packaging layer (installer, uninstaller, documentation and assets). The application source in this repository is byte-for-byte identical to the verified working build (SHA-256 `97296127fa7af043239c7b7d8c653b3737907c641dc194591fa2b6e73e7bd9e9`). Packaging did not rewrite or restructure the program.
+Wubby is a single-file PyQt5 desktop application (`src/wubby.py`, about 8,300 lines) plus a thin Linux packaging layer (installer, uninstaller, documentation and assets). The application source started from the verified working build and was updated only for project-name, path and display-string references (SHA-256 `3dab71fb8582c23627ea269fd5cb39398cea3d840d614347e1819c95181b1455`). Packaging did not rewrite or restructure the program.
 
 ## High-level view
 
@@ -13,7 +13,7 @@ Spotify Cyber HUD is a single-file PyQt5 desktop application (`src/spotify-cyber
                                      ▼
 ┌──────────────┐   subprocess   ┌──────────┐   metadata/actions   ┌─────────────────────┐
 │ playerctl    │◄──────────────►│          │◄────────────────────►│                     │
-└──────────────┘                │          │                      │  Spotify Cyber HUD  │
+└──────────────┘                │          │                      │        Wubby        │
 ┌──────────────┐   subprocess   │          │                      │  (PyQt5 / Qt 5)     │
 │ wmctrl,      │◄──────────────►│          │                      │                     │
 │ xdotool,     │  X11 window    │          │                      │  - HUD widget       │
@@ -34,12 +34,12 @@ Spotify Cyber HUD is a single-file PyQt5 desktop application (`src/spotify-cyber
 
 ┌──────────────────────────────┐   AF_UNIX SOCK_DGRAM   ┌──────────────────────────────────┐
 │ CLI: --toggle / --spotify /  │───────────────────────►│ Running HUD daemon (--daemon)    │
-│ --disconnect                 │  ~/.cache/spotify-     │ toggles HUD, opens Spotify,      │
-└──────────────────────────────┘  cyber-hud.sock        │ disconnects account              │
+│ --disconnect                 │  ~/.cache/wubby.sock   │ toggles HUD, opens Spotify,      │
+└──────────────────────────────┘                        │ disconnects account              │
                                                          └──────────────────────────────────┘
 ```
 
-## Source layout inside `src/spotify-cyber-hud.py`
+## Source layout inside `src/wubby.py`
 
 | Area (approximate lines) | Responsibility |
 | --- | --- |
@@ -94,7 +94,7 @@ Spotify Cyber HUD is a single-file PyQt5 desktop application (`src/spotify-cyber
 
 ### 6. Local control socket and CLI
 
-- The GUI process binds an `AF_UNIX` `SOCK_DGRAM` socket at `~/.cache/spotify-cyber-hud.sock` (mode `0600`), removing a stale socket first. A `QSocketNotifier` handles commands:
+- The GUI process binds an `AF_UNIX` `SOCK_DGRAM` socket at `~/.cache/wubby.sock` (mode `0600`), removing a stale socket first. A `QSocketNotifier` handles commands:
   - `toggle` — show/hide the HUD
   - `spotify` — reveal/start native Spotify
   - `disconnect` — clear stored tokens and reset Web API state
@@ -116,11 +116,11 @@ Spotify Cyber HUD is a single-file PyQt5 desktop application (`src/spotify-cyber
 
 | Path | Written by | Contents | Protection |
 | --- | --- | --- | --- |
-| `~/.config/spotify-cyber-hud/auth.json` | `SpotifyAuth.save()` | Client ID, OAuth tokens, expiry, scopes, profile summary, Liked Songs playlist ID | Directory created `0700`; temp file opened `0600`, chmod `0600`, atomic `os.replace` |
-| `~/.config/spotify-cyber-hud/state.json` | `HUD._save_playlist_state()` | Recent playlist keys, last playback context key, visualizer enabled | Same safe pattern: `0700` dir, `0600` temp + replace |
-| `~/.cache/spotify-cyber-hud.sock` | `Controller` | Local control socket | `chmod 0600` |
-| `~/.cache/spotify-cyber-hud.log` | CLI `--toggle` launch | stdout/stderr of background helper | User's default umask |
-| `/tmp/spotify-hud-cava-*.conf` (transient) | `CavaFeed` | Temporary cava config (no user secrets) | Removed when cava stops |
+| `~/.config/wubby/auth.json` | `SpotifyAuth.save()` | Client ID, OAuth tokens, expiry, scopes, profile summary, Liked Songs playlist ID | Directory created `0700`; temp file opened `0600`, chmod `0600`, atomic `os.replace` |
+| `~/.config/wubby/state.json` | `HUD._save_playlist_state()` | Recent playlist keys, last playback context key, visualizer enabled | Same safe pattern: `0700` dir, `0600` temp + replace |
+| `~/.cache/wubby.sock` | `Controller` | Local control socket | `chmod 0600` |
+| `~/.cache/wubby.log` | CLI `--toggle` launch | stdout/stderr of background helper | User's default umask |
+| `/tmp/wubby-cava-*.conf` (transient) | `CavaFeed` | Temporary cava config (no user secrets) | Removed when cava stops |
 
 The app does not create configuration directories at import time; it creates them lazily when saving auth or state, using `mkdir(parents=True, exist_ok=True)` and restrictive modes.
 
@@ -138,7 +138,7 @@ The app does not create configuration directories at import time; it creates the
 - **Fixed-size custom-painted UI:** layout geometry is hand-positioned for the designed panel dimensions.
 - **Single-file monolith:** intentionally preserved from the working build for this publishing release.
 - **OAuth callback port:** the Redirect URI must match `http://127.0.0.1:8888/callback`; if port 8888 is occupied the fallback port cannot match a dashboard registration. No Client Secret or token logging is implemented.
-- **No direct account-dialog entry point when already connected with all scopes:** disconnect via `spotify-cyber-hud --disconnect`; re-authorize via `--auth` or a feature prompt.
+- **No direct account-dialog entry point when already connected with all scopes:** disconnect via `wubby --disconnect`; re-authorize via `--auth` or a feature prompt.
 - **No auto-update, no global hotkey registration, no autostart installation, no tray icon.**
 - **Web API and LRCLIB are external services:** endpoints, scopes and eligibility can change independently of this project.
 - **Testing scope:** this release was validated with syntax/dependency checks, isolated installer/uninstaller tests, a headless smoke test of basic MPRIS functionality without credentials, config-permission checks, secret scans and documentation checks. Interactive visual checks on every desktop environment and real Spotify account actions were not performed as part of publishing.

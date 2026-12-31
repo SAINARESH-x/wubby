@@ -1,8 +1,8 @@
 # Linux
 
-**Status: Beta (v0.1.0) — supported release platform.**
+**Status: Beta (v0.2.0) — supported release platform.**
 
-Spotify Cyber HUD runs on Linux desktops using **X11**. It is tested on Linux Mint 22.3 with KDE Plasma 5.27.12 on X11 (Python 3.12.3, PyQt5 5.15.10 / Qt 5.15.13). Other X11 desktops and distributions are untested.
+Wubby runs on Linux desktops using **X11**. It is tested on Linux Mint 22.3 with KDE Plasma 5.27.12 on X11 (Python 3.12.3, PyQt5 5.15.10 / Qt 5.15.13). Other X11 desktops and distributions are untested.
 
 ## Requirements
 
@@ -15,17 +15,17 @@ Spotify Cyber HUD runs on Linux desktops using **X11**. It is tested on Linux Mi
 ## Install
 
 ```bash
-git clone https://github.com/SAINARESH-x/spotify-cyber-hud.git
-cd spotify-cyber-hud
+git clone https://github.com/SAINARESH-x/wubby.git
+cd wubby
 ./installer/linux/install.sh
 ```
 
-The installer checks dependencies, installs to `~/.local/bin/spotify-cyber-hud` and adds a desktop launcher. It does not install packages or use `sudo`.
+The installer checks dependencies, installs to `~/.local/bin/wubby` and adds a desktop launcher. It does not install packages or use `sudo`.
 
 ## Launch
 
 ```bash
-~/.local/bin/spotify-cyber-hud --toggle
+~/.local/bin/wubby --toggle
 ```
 
 Assign your desktop's custom global shortcut to the same command. The HUD does not register a system-wide hotkey by itself.
@@ -36,7 +36,7 @@ Assign your desktop's custom global shortcut to the same command. The HUD does n
 ./installer/linux/uninstall.sh
 ```
 
-Configuration and tokens in `~/.config/spotify-cyber-hud` are kept unless you add `--purge`.
+Configuration and tokens in `~/.config/wubby` are kept unless you add `--purge`.
 
 ## Documentation
 
@@ -45,4 +45,4 @@ Configuration and tokens in `~/.config/spotify-cyber-hud` are kept unless you ad
 - [Troubleshooting](../../docs/troubleshooting.md)
 - [Architecture](../../docs/architecture.md)
 
-No Linux binary packages (AppImage, `.deb`, `.rpm`, Flatpak, Snap) are built or claimed in v0.1.0; installation is from source with the included script.
+No Linux binary packages (AppImage, `.deb`, `.rpm`, Flatpak, Snap) are built or claimed in v0.2.0; installation is from source with the included script.

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""CYBER // SPOTIFY HUD — smoked-glass Spotify controller for Linux desktops.
+"""Wubby — smoked-glass Spotify controller for Linux desktops.
 
 All playback control, metadata and album art continue to use MPRIS through
 playerctl (the original behaviour).  Optional Spotify Web API integration
 (OAuth 2.0 Authorization Code + PKCE, no client secret) adds real playlist
 browsing, truthful playback-source labels and Liked Songs.  Credentials are
-stored locally in ~/.config/spotify-cyber-hud/auth.json with owner-only
+stored locally in ~/.config/wubby/auth.json with owner-only
 permissions and are never logged.
 """
 
@@ -46,10 +46,10 @@ from PyQt5.QtWidgets import (
     QToolTip, QVBoxLayout, QWidget,
 )
 
-SOCKET = str(Path.home() / ".cache/spotify-cyber-hud.sock")
-TITLE = "CYBER // SPOTIFY HUD"
+SOCKET = str(Path.home() / ".cache/wubby.sock")
+TITLE = "Wubby"
 
-CONFIG_DIR = Path.home() / ".config/spotify-cyber-hud"
+CONFIG_DIR = Path.home() / ".config/wubby"
 AUTH_FILE = CONFIG_DIR / "auth.json"
 STATE_FILE = CONFIG_DIR / "state.json"
 
@@ -59,7 +59,7 @@ AUTHORIZE_URL = "https://accounts.spotify.com/authorize"
 DASHBOARD_URL = "https://developer.spotify.com/dashboard"
 REDIRECT_PORT = 8888
 REDIRECT_PATH = "/callback"
-CLIENT_ID_ENV = "SPOTIFY_CYBER_HUD_CLIENT_ID"
+CLIENT_ID_ENV = "WUBBY_CLIENT_ID"
 
 # Scopes used by the optional Web API features:
 #   playlist-read-private / playlist-read-collaborative -> real playlist list
@@ -95,7 +95,7 @@ SCOPES = " ".join([
 ])
 
 LRCLIB_BASE = "https://lrclib.net"
-LRCLIB_UA = "spotify-cyber-hud/3.0 (Linux desktop HUD)"
+LRCLIB_UA = "wubby/3.0 (Linux desktop HUD)"
 
 FONT_FAMILY = "Ubuntu Sans"
 
@@ -224,7 +224,7 @@ def _friendly_http_error(status, raw):
 
 def http_request(method, url, headers=None, data=None, timeout=12):
     req = urllib.request.Request(url, data=data, method=method)
-    req.add_header("User-Agent", "spotify-cyber-hud/2.0")
+    req.add_header("User-Agent", "wubby/2.0")
     for key, value in (headers or {}).items():
         req.add_header(key, value)
     try:
@@ -1012,7 +1012,7 @@ def cli_auth():
     auth = SpotifyAuth(AUTH_FILE)
     env_id = os.environ.get(CLIENT_ID_ENV, "").strip()
     client_id = env_id or auth.client_id
-    print("CYBER // SPOTIFY HUD — Spotify authorization (OAuth 2.0 PKCE)")
+    print("Wubby — Spotify authorization (OAuth 2.0 PKCE)")
     print("1. Create a free app at %s" % DASHBOARD_URL)
     print("2. Add this Redirect URI in the app settings: http://127.0.0.1:%d%s"
           % (REDIRECT_PORT, REDIRECT_PATH))
@@ -3640,7 +3640,7 @@ class CavaFeed(QObject):
             "noise_reduction = 0.77\n"
         ) % self._bars
         try:
-            fd, path = tempfile.mkstemp(prefix="spotify-hud-cava-", suffix=".conf")
+            fd, path = tempfile.mkstemp(prefix="wubby-cava-", suffix=".conf")
             with os.fdopen(fd, "w", encoding="utf-8") as handle:
                 handle.write(cfg)
             self._config_path = path
@@ -4676,7 +4676,7 @@ class AuthDialog(QDialog):
         self._cancel_event = None
         self._running = False
         self._url = ""
-        self.setWindowTitle("Spotify Account — CYBER // SPOTIFY HUD")
+        self.setWindowTitle("Spotify Account — Wubby")
         self.setWindowFlags(self.windowFlags() | Qt.WindowStaysOnTopHint)
         self.setModal(True)
         self.setMinimumWidth(500)
@@ -7819,7 +7819,7 @@ class HUD(QWidget):
             except Exception:
                 pass
         req = QNetworkRequest(QUrl(url))
-        req.setHeader(QNetworkRequest.UserAgentHeader, "spotify-cyber-hud/3.0")
+        req.setHeader(QNetworkRequest.UserAgentHeader, "wubby/3.0")
         reply = self.network.get(req)
 
         def done(r=reply, u=url):
@@ -8234,7 +8234,7 @@ def main():
             return
 
         log = open(
-            Path.home() / ".cache/spotify-cyber-hud.log", "a"
+            Path.home() / ".cache/wubby.log", "a"
         )
         subprocess.Popen(
             [sys.executable, __file__, "--daemon"],
@@ -8259,7 +8259,7 @@ def main():
         return
 
     app = QApplication(sys.argv)
-    app.setApplicationName("Cyber Spotify HUD")
+    app.setApplicationName("Wubby")
     controller = Controller(app)
     sys.exit(app.exec_())
 

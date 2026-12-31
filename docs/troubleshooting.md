@@ -1,6 +1,6 @@
 # Troubleshooting
 
-This guide covers the Linux (X11) beta. When sharing diagnostic output publicly, **never include** `~/.config/spotify-cyber-hud/auth.json`, `state.json`, OAuth tokens, your Client ID or screenshots showing them.
+This guide covers the Linux (X11) beta. When sharing diagnostic output publicly, **never include** `~/.config/wubby/auth.json`, `state.json`, OAuth tokens, your Client ID or screenshots showing them.
 
 ## First checks
 
@@ -21,7 +21,7 @@ playerctl -p spotify status
 ./installer/linux/install.sh --check
 ```
 
-Runtime log (created when started through `--toggle`): `~/.cache/spotify-cyber-hud.log`.
+Runtime log (created when started through `--toggle`): `~/.cache/wubby.log`.
 
 ---
 
@@ -38,7 +38,7 @@ The check for `spotify` only verifies that the command exists on your `PATH`. Th
 1. Run from a terminal to see errors:
 
    ```bash
-   ~/.local/bin/spotify-cyber-hud
+   ~/.local/bin/wubby
    ```
 
    Press `Ctrl+C` to stop this foreground instance. If you previously started the background helper, stop it or log out and back in before debugging in the foreground, so two instances don't compete for the control socket.
@@ -46,7 +46,7 @@ The check for `spotify` only verifies that the command exists on your `PATH`. Th
 2. Check the background helper log:
 
    ```bash
-   tail -n 50 ~/.cache/spotify-cyber-hud.log
+   tail -n 50 ~/.cache/wubby.log
    ```
 
 3. Confirm you are in an **X11** session. The HUD uses `wmctrl`, `xdotool` and `xprop`; Wayland is not supported in this release.
@@ -54,10 +54,10 @@ The check for `spotify` only verifies that the command exists on your `PATH`. Th
 4. Check the helper process:
 
    ```bash
-   pgrep -af spotify-cyber-hud
+   pgrep -af wubby
    ```
 
-   Toggle it with `~/.local/bin/spotify-cyber-hud --toggle`. If the socket is stale after a crash, a new toggle should start a fresh helper; if needed, log out and back in.
+   Toggle it with `~/.local/bin/wubby --toggle`. If the socket is stale after a crash, a new toggle should start a fresh helper; if needed, log out and back in.
 
 ---
 
@@ -87,30 +87,30 @@ The check for `spotify` only verifies that the command exists on your `PATH`. Th
 ## HUD window is invisible, behind other windows, or toggles oddly
 
 - The HUD is frameless and uses `Qt.Tool`, "always on top" and X11 helpers to stay above other windows and on all virtual desktops. These tricks are sensitive to the window manager and are only tested on **KDE Plasma 5.27 (X11)**.
-- Press your shortcut again or run `~/.local/bin/spotify-cyber-hud --toggle` to show/hide it.
+- Press your shortcut again or run `~/.local/bin/wubby --toggle` to show/hide it.
 - If you use multiple monitors or changed desktop layouts, the HUD may appear on another screen or virtual desktop. Check other desktops.
-- Make sure the helper is not stuck: check `pgrep -af spotify-cyber-hud`; if needed log out and back in, then launch again.
+- Make sure the helper is not stuck: check `pgrep -af wubby`; if needed log out and back in, then launch again.
 
 ---
 
 ## Application-menu launcher missing or has no icon
 
 ```bash
-ls -l ~/.local/share/applications/spotify-cyber-hud.desktop
-ls -l ~/.local/share/icons/hicolor/scalable/apps/spotify-cyber-hud.svg
+ls -l ~/.local/share/applications/wubby.desktop
+ls -l ~/.local/share/icons/hicolor/scalable/apps/wubby.svg
 update-desktop-database ~/.local/share/applications 2>/dev/null || true
 ```
 
-Log out and back in if your application menu does not refresh immediately. The launcher runs `~/.local/bin/spotify-cyber-hud --toggle`. Re-run `./installer/linux/install.sh` if the files are missing (omit `--no-desktop`).
+Log out and back in if your application menu does not refresh immediately. The launcher runs `~/.local/bin/wubby --toggle`. Re-run `./installer/linux/install.sh` if the files are missing (omit `--no-desktop`).
 
 ---
 
-## `spotify-cyber-hud: command not found`
+## `wubby: command not found`
 
 The installer places the binary in `~/.local/bin`, which is not always on `PATH`. Use the full path:
 
 ```bash
-~/.local/bin/spotify-cyber-hud --toggle
+~/.local/bin/wubby --toggle
 ```
 
 Or add `~/.local/bin` to `PATH` in your shell configuration yourself. The desktop launcher and suggested global shortcut use the full path, so they work without changing `PATH`.
@@ -119,9 +119,9 @@ Or add `~/.local/bin` to `PATH` in your shell configuration yourself. The deskto
 
 ## Global shortcut does nothing
 
-- The HUD does not register a global shortcut. Bind your desktop's custom shortcut to the full command `~/.local/bin/spotify-cyber-hud --toggle`.
+- The HUD does not register a global shortcut. Bind your desktop's custom shortcut to the full command `~/.local/bin/wubby --toggle`.
 - Verify the command works from a terminal first.
-- Some desktop shortcut settings require an absolute path and no `~`; use `/home/<you>/.local/bin/spotify-cyber-hud --toggle`.
+- Some desktop shortcut settings require an absolute path and no `~`; use `/home/<you>/.local/bin/wubby --toggle`.
 - The first press starts the background helper and shows the HUD; later presses toggle visibility.
 
 ---
@@ -174,7 +174,7 @@ Check for `https`, `localhost`, a trailing slash or a different port. Save the d
 
 - Ensure port `8888` is free. The HUD falls back to a random loopback port if `8888` is busy, but Spotify requires the exact registered Redirect URI, so the exchange will fail. Find the listener with `ss -ltnp 'sport = :8888'` (or `lsof -i :8888`) and stop that service, then retry.
 - Confirm you are running the current release and your browser redirected to `http://127.0.0.1:8888/callback` and showed "Spotify connected".
-- Run `~/.local/bin/spotify-cyber-hud --auth` in a terminal to see clearer status messages.
+- Run `~/.local/bin/wubby --auth` in a terminal to see clearer status messages.
 
 ### "That doesn't look like a valid Spotify Client ID"
 
@@ -185,7 +185,7 @@ Copy only the Client ID from your app's settings page, not the Client Secret or 
 Reconnect so Spotify grants the scopes the app requests:
 
 ```bash
-~/.local/bin/spotify-cyber-hud --auth
+~/.local/bin/wubby --auth
 ```
 
 If the UI shows a **Reconnect** button in the account dialog, that also works. To start fresh, run `--disconnect` and then `--auth`.
@@ -205,7 +205,7 @@ Spotify returned HTTP 403 indicating Premium is required for that playback actio
 Run:
 
 ```bash
-~/.local/bin/spotify-cyber-hud --disconnect
+~/.local/bin/wubby --disconnect
 ```
 
 If the HUD's background helper is running, this sends a local socket command and clears tokens; otherwise it clears `auth.json` directly. If the HUD was launched in the foreground, stop it and restart so its in-memory state is cleared. To remove all preferences and tokens at once, quit the HUD and run the uninstaller with `--purge`.
@@ -214,9 +214,9 @@ If the HUD's background helper is running, this sends a local socket command and
 
 ## Uninstall questions
 
-- The default uninstaller keeps `~/.config/spotify-cyber-hud` (preferences and tokens). Use `--purge` to remove it after confirmation.
+- The default uninstaller keeps `~/.config/wubby` (preferences and tokens). Use `--purge` to remove it after confirmation.
 - If the HUD process is still running, the uninstaller warns but does **not** kill it. Log out and back in, or stop the process manually; until then the already-running process remains in memory.
-- Backup copies `~/.local/bin/spotify-cyber-hud.bak.*` are intentionally preserved and listed by the uninstaller. Remove them yourself when you no longer need them.
+- Backup copies `~/.local/bin/wubby.bak.*` are intentionally preserved and listed by the uninstaller. Remove them yourself when you no longer need them.
 - A stale socket/log may be removed by the uninstaller; they are recreated on demand if you reinstall.
 
 ---
@@ -225,8 +225,8 @@ If the HUD's background helper is running, this sends a local socket command and
 
 Please do not attach or paste:
 
-- `~/.config/spotify-cyber-hud/auth.json` (contains OAuth tokens and your Client ID)
-- `~/.config/spotify-cyber-hud/state.json` (personal listening state)
+- `~/.config/wubby/auth.json` (contains OAuth tokens and your Client ID)
+- `~/.config/wubby/state.json` (personal listening state)
 - Screenshots showing your Client ID, account name or private playlist names
 
 Safe details to include: your distribution and desktop environment, X11 or Wayland, app version/release, exact error messages, and relevant terminal output after removing personal information.

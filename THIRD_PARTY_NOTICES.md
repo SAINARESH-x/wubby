@@ -1,6 +1,6 @@
 # Third-party notices
 
-Spotify Cyber HUD is licensed under **GPL-3.0-or-later** (see `LICENSE`). It is a single-file Python/PyQt5 application that invokes separately installed system tools and optional online services. **No third-party source code, binaries, fonts or assets are bundled in this repository or its source release archive**; the components below are installed and licensed separately by the user or their distribution.
+Wubby is licensed under **GPL-3.0-or-later** (see `LICENSE`). It is a single-file Python/PyQt5 application that invokes separately installed system tools and optional online services. **No third-party source code, binaries, fonts or assets are bundled in this repository or its source release archive**; the components below are installed and licensed separately by the user or their distribution.
 
 ## Runtime dependencies
 

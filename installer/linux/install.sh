@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Spotify Cyber HUD — Linux (X11) installer.
+# Wubby — Linux (X11) installer.
 # Installs for the current user only. Never installs packages and never uses sudo.
 set -euo pipefail
 
-APP_NAME="spotify-cyber-hud"
+APP_NAME="wubby"
 INSTALL_DESKTOP=1
 CHECK_ONLY=0
 
 usage() {
   cat <<'EOF'
-Spotify Cyber HUD — Linux installer (X11)
+Wubby — Linux installer (X11)
 
 Usage: install.sh [options]
 
@@ -19,9 +19,9 @@ Options:
   -h, --help     Show this help
 
 This script installs only for the current user:
-  ~/.local/bin/spotify-cyber-hud
-  ~/.local/share/applications/spotify-cyber-hud.desktop  (unless --no-desktop)
-  ~/.local/share/icons/hicolor/scalable/apps/spotify-cyber-hud.svg
+  ~/.local/bin/wubby
+  ~/.local/share/applications/wubby.desktop  (unless --no-desktop)
+  ~/.local/share/icons/hicolor/scalable/apps/wubby.svg
                                                          (unless --no-desktop)
 
 It does not run sudo, install packages or change system configuration.
@@ -58,9 +58,9 @@ ICON_FILE="$ICONS_DIR/$APP_NAME.svg"
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd -- "$SCRIPT_DIR/../.." && pwd)"
 SRC="$REPO_ROOT/src/$APP_NAME.py"
-ICON_SRC="$REPO_ROOT/assets/icon.svg"
+ICON_SRC="$REPO_ROOT/assets/wubby.svg"
 
-printf 'Checking Spotify Cyber HUD dependencies...\n'
+printf 'Checking Wubby dependencies...\n'
 
 missing=()
 warnings=()
@@ -167,7 +167,7 @@ if [ "$INSTALL_DESKTOP" -eq 1 ] && [ ! -f "$ICON_SRC" ]; then
 fi
 
 # --- Install application ----------------------------------------------------
-printf '\nInstalling Spotify Cyber HUD for the current user...\n'
+printf '\nInstalling Wubby for the current user...\n'
 mkdir -p -- "$BIN_DIR"
 
 if [ -e "$TARGET" ]; then
@@ -195,13 +195,13 @@ if [ "$INSTALL_DESKTOP" -eq 1 ]; then
   mkdir -p -- "$APPS_DIR" "$ICONS_DIR"
   install -m 0644 -- "$ICON_SRC" "$ICON_FILE"
 
-  tmp_desktop="$(mktemp "${TMPDIR:-/tmp}/spotify-cyber-hud-desktop.XXXXXX")"
+  tmp_desktop="$(mktemp "${TMPDIR:-/tmp}/wubby-desktop.XXXXXX")"
   trap 'rm -f -- "$tmp_desktop"' EXIT
   cat > "$tmp_desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Version=1.0
-Name=Spotify Cyber HUD
+Name=Wubby
 GenericName=Music Controller
 Comment=Smoked-glass Spotify controller for Linux (X11)
 Exec="$TARGET" --toggle
@@ -242,7 +242,7 @@ cat <<EOF
 Done. Next steps:
   1. Launch the HUD:
        $TARGET --toggle
-     or choose "Spotify Cyber HUD" from your application menu.
+     or choose "Wubby" from your application menu.
   2. Recommended: assign a global keyboard shortcut in your desktop settings to:
        $TARGET --toggle
      The HUD does not register a global shortcut by itself.

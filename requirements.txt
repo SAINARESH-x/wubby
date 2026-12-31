@@ -1,4 +1,4 @@
-# Python dependency for Spotify Cyber HUD.
+# Python dependency for Wubby.
 #
 # On Linux, the recommended way to install PyQt5 is your distribution's
 # package (for example python3-pyqt5 on Debian/Ubuntu/Mint or python3-qt5 on

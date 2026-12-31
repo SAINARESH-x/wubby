@@ -1,6 +1,6 @@
 # Installation (Linux)
 
-Spotify Cyber HUD v0.1.0 is a **Linux (X11) beta**, distributed as source with a user-level install script. There are no prebuilt binary packages (no AppImage, `.deb`, `.rpm`, Flatpak or Snap) in this release.
+Wubby v0.2.0 is a **Linux (X11) beta**, distributed as source with a user-level install script. There are no prebuilt binary packages (no AppImage, `.deb`, `.rpm`, Flatpak or Snap) in this release.
 
 ## Supported environment
 
@@ -70,8 +70,8 @@ Install the **Spotify desktop client for Linux** from Spotify's official Linux d
 ## Install
 
 ```bash
-git clone https://github.com/SAINARESH-x/spotify-cyber-hud.git
-cd spotify-cyber-hud
+git clone https://github.com/SAINARESH-x/wubby.git
+cd wubby
 ./installer/linux/install.sh
 ```
 
@@ -86,12 +86,12 @@ You can check dependencies without installing anything:
 For the current user only (no root):
 
 1. Checks Python, PyQt5 and the required commands, and warns if a Wayland session is detected or no graphical session is visible.
-2. Installs the application to `~/.local/bin/spotify-cyber-hud` (mode `0755`) and verifies the installed file matches the source byte-for-byte.
-   - If a different file already exists at that path, it is first copied to `~/.local/bin/spotify-cyber-hud.bak.<timestamp>`.
+2. Installs the application to `~/.local/bin/wubby` (mode `0755`) and verifies the installed file matches the source byte-for-byte.
+   - If a different file already exists at that path, it is first copied to `~/.local/bin/wubby.bak.<timestamp>`.
    - If the existing file is identical, it is left in place.
 3. Unless `--no-desktop` is given, installs:
-   - `~/.local/share/applications/spotify-cyber-hud.desktop`
-   - `~/.local/share/icons/hicolor/scalable/apps/spotify-cyber-hud.svg`
+   - `~/.local/share/applications/wubby.desktop`
+   - `~/.local/share/icons/hicolor/scalable/apps/wubby.svg`
    - Refreshes the desktop database with `update-desktop-database` if available.
 4. Prints next steps. If `~/.local/bin` is not in your `PATH`, it tells you how to add it; it does not edit your shell configuration.
 
@@ -106,19 +106,19 @@ Installer options:
 ## First launch
 
 ```bash
-~/.local/bin/spotify-cyber-hud --toggle
+~/.local/bin/wubby --toggle
 ```
 
-Or launch **Spotify Cyber HUD** from your application menu. The first `--toggle` starts a background helper (`--daemon`), shows the HUD, and starts Spotify if no MPRIS session is available. Logs from the helper are appended to `~/.cache/spotify-cyber-hud.log`.
+Or launch **Wubby** from your application menu. The first `--toggle` starts a background helper (`--daemon`), shows the HUD, and starts Spotify if no MPRIS session is available. Logs from the helper are appended to `~/.cache/wubby.log`.
 
-You can also run `~/.local/bin/spotify-cyber-hud` directly in a terminal to keep it in the foreground while debugging.
+You can also run `~/.local/bin/wubby` directly in a terminal to keep it in the foreground while debugging.
 
 ## Configure a global shortcut
 
 The HUD does **not** register a system-wide shortcut itself. Bind your desktop's custom shortcut to:
 
 ```text
-~/.local/bin/spotify-cyber-hud --toggle
+~/.local/bin/wubby --toggle
 ```
 
 - **KDE Plasma (tested):** System Settings → Shortcuts → Custom → Edit → New → Global Shortcut → Command or Script.
@@ -135,7 +135,7 @@ Without credentials, the HUD controls playback through MPRIS and shows track/art
 2. Open the HUD, click the top pill and choose **Connect Spotify…**, or run:
 
    ```bash
-   ~/.local/bin/spotify-cyber-hud --auth
+   ~/.local/bin/wubby --auth
    ```
 
 3. Paste your **Client ID** (never a Client Secret). Complete authorization in the browser window that opens.
@@ -143,7 +143,7 @@ Without credentials, the HUD controls playback through MPRIS and shows track/art
 To disconnect and remove the stored tokens:
 
 ```bash
-~/.local/bin/spotify-cyber-hud --disconnect
+~/.local/bin/wubby --disconnect
 ```
 
 ## Configuration and data locations
@@ -152,10 +152,10 @@ All paths are created by the application itself when needed, with restrictive pe
 
 | Path | Purpose | Permissions |
 | --- | --- | --- |
-| `~/.config/spotify-cyber-hud/auth.json` | Optional OAuth Client ID, tokens and profile summary | `0600` file in `0700` directory |
-| `~/.config/spotify-cyber-hud/state.json` | HUD preferences (recent playlists, visualizer toggle) | `0600` file in `0700` directory |
-| `~/.cache/spotify-cyber-hud.sock` | Local control socket for `--toggle`, `--spotify`, `--disconnect` | `0600` |
-| `~/.cache/spotify-cyber-hud.log` | Output from the background helper when started with `--toggle` | User-owned |
+| `~/.config/wubby/auth.json` | Optional OAuth Client ID, tokens and profile summary | `0600` file in `0700` directory |
+| `~/.config/wubby/state.json` | HUD preferences (recent playlists, visualizer toggle) | `0600` file in `0700` directory |
+| `~/.cache/wubby.sock` | Local control socket for `--toggle`, `--spotify`, `--disconnect` | `0600` |
+| `~/.cache/wubby.log` | Output from the background helper when started with `--toggle` | User-owned |
 
 Never share `auth.json` or `state.json`; see [Troubleshooting](troubleshooting.md) and [Architecture](architecture.md).
 
@@ -164,7 +164,7 @@ Never share `auth.json` or `state.json`; see [Troubleshooting](troubleshooting.m
 This release has no built-in updater. To update from source:
 
 ```bash
-cd spotify-cyber-hud
+cd wubby
 git pull
 ./installer/linux/install.sh
 ```
@@ -179,7 +179,7 @@ From the clone of the repository:
 ./installer/linux/uninstall.sh
 ```
 
-This removes the application, desktop entry, icon and runtime cache files (`spotify-cyber-hud.sock` and `spotify-cyber-hud.log`). Your configuration directory `~/.config/spotify-cyber-hud` (preferences and saved Spotify tokens) is **kept** by default.
+This removes the application, desktop entry, icon and runtime cache files (`wubby.sock` and `wubby.log`). Your configuration directory `~/.config/wubby` (preferences and saved Spotify tokens) is **kept** by default.
 
 To remove configuration and tokens as well:
 
@@ -187,4 +187,4 @@ To remove configuration and tokens as well:
 ./installer/linux/uninstall.sh --purge
 ```
 
-`--purge` asks you to type `yes`; use `--purge --yes` for non-interactive use. The script never kills a running HUD process; if one is still running, log out and back in afterwards. Backup binaries named `spotify-cyber-hud.bak.*` are left in place and listed by the uninstaller.
+`--purge` asks you to type `yes`; use `--purge --yes` for non-interactive use. The script never kills a running HUD process; if one is still running, log out and back in afterwards. Backup binaries named `wubby.bak.*` are left in place and listed by the uninstaller.

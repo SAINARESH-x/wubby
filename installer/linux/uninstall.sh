@@ -1,35 +1,35 @@
 #!/usr/bin/env bash
-# Spotify Cyber HUD — Linux uninstaller.
+# Wubby — Linux uninstaller.
 # Removes the current user's installation. Keeps configuration and Spotify
 # tokens unless --purge is given. Never uses sudo and never kills processes.
 set -euo pipefail
 
-APP_NAME="spotify-cyber-hud"
+APP_NAME="wubby"
 PURGE=0
 ASSUME_YES=0
 
 usage() {
   cat <<'EOF'
-Spotify Cyber HUD — Linux uninstaller
+Wubby — Linux uninstaller
 
 Usage: uninstall.sh [options]
 
 Options:
-  --purge   Also remove ~/.config/spotify-cyber-hud (saved preferences and
+  --purge   Also remove ~/.config/wubby (saved preferences and
             Spotify authorization tokens). Asks for confirmation unless --yes.
   --yes     Skip the --purge confirmation prompt.
   -h, --help
             Show this help.
 
 By default this script removes:
-  ~/.local/bin/spotify-cyber-hud
-  ~/.local/share/applications/spotify-cyber-hud.desktop
-  ~/.local/share/icons/hicolor/scalable/apps/spotify-cyber-hud.svg
-  ~/.cache/spotify-cyber-hud.sock
-  ~/.cache/spotify-cyber-hud.log
+  ~/.local/bin/wubby
+  ~/.local/share/applications/wubby.desktop
+  ~/.local/share/icons/hicolor/scalable/apps/wubby.svg
+  ~/.cache/wubby.sock
+  ~/.cache/wubby.log
 
-It keeps ~/.config/spotify-cyber-hud (preferences and saved Spotify tokens)
-unless --purge is given. Backups named spotify-cyber-hud.bak.* are left intact.
+It keeps ~/.config/wubby (preferences and saved Spotify tokens)
+unless --purge is given. Backups named wubby.bak.* are left intact.
 EOF
 }
 
@@ -64,13 +64,13 @@ SOCKET_FILE="$CACHE_DIR/$APP_NAME.sock"
 LOG_FILE="$CACHE_DIR/$APP_NAME.log"
 CONFIG_DIR="$HOME/.config/$APP_NAME"
 
-printf 'Uninstalling Spotify Cyber HUD for the current user...\n'
+printf 'Uninstalling Wubby for the current user...\n'
 
 # Report running processes, but never terminate them.
 if command -v pgrep >/dev/null 2>&1; then
   running="$(pgrep -f -- "$TARGET" 2>/dev/null || true)"
   if [ -n "$running" ]; then
-    printf 'Note: a Spotify Cyber HUD process appears to be running (PID(s): %s).\n' \
+    printf 'Note: a Wubby process appears to be running (PID(s): %s).\n' \
       "$(printf '%s' "$running" | tr '\n' ' ' | sed 's/[[:space:]]*$//')"
     printf 'It was not stopped. Log out and back in, or stop it manually, if you want it gone now.\n'
   fi
@@ -123,7 +123,7 @@ if [ "$PURGE" -eq 1 ]; then
 
     if [ "$confirmed" -eq 1 ]; then
       case "$CONFIG_DIR" in
-        "$HOME"/.config/spotify-cyber-hud)
+        "$HOME"/.config/wubby)
           rm -rf -- "$CONFIG_DIR"
           printf 'Removed configuration and saved credentials: %s\n' "$CONFIG_DIR"
           ;;
