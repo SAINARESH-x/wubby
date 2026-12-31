@@ -1,0 +1,45 @@
+# Python caches and environments
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local credentials, configuration and runtime state (never commit)
+auth.json
+state.json
+*.token
+*.secret
+.env
+.env.*
+secrets/
+config/
+*.log
+*.sock
+*.tmp
+*.bak
+*.backup
+spotify-cyber-hud.bak*
+backups/
+
+# Build and release artifacts
+build/
+dist/
+*.tar.gz
+*.zip
+*.AppImage
+*.deb
+*.rpm
+*.egg-info/
+
+# Editor and operating-system files
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.idea/
+.vscode/

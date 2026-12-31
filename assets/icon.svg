@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="Spotify Cyber HUD icon">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#13161f"/>
+      <stop offset="0.55" stop-color="#0b0d13"/>
+      <stop offset="1" stop-color="#1a0f1a"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.16"/>
+      <stop offset="0.45" stop-color="#ffffff" stop-opacity="0.04"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.02"/>
+    </linearGradient>
+    <linearGradient id="bars" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5ff2ff"/>
+      <stop offset="0.55" stop-color="#b9f5ff"/>
+      <stop offset="1" stop-color="#ff6fa5"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#ff6fa5" stop-opacity="0.4"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect x="8" y="8" width="240" height="240" rx="54" fill="url(#bg)"/>
+  <rect x="10" y="10" width="236" height="236" rx="52" fill="none" stroke="url(#rim)" stroke-width="2"/>
+
+  <rect x="32" y="52" width="192" height="152" rx="34" fill="url(#glass)" stroke="#ffffff" stroke-opacity="0.2" stroke-width="2"/>
+  <path d="M58 70 H198" stroke="#ffffff" stroke-opacity="0.28" stroke-width="2" stroke-linecap="round"/>
+
+  <g filter="url(#glow)" fill="url(#bars)">
+    <rect x="62" y="126" width="14" height="46" rx="7"/>
+    <rect x="88" y="104" width="14" height="68" rx="7"/>
+    <rect x="114" y="86" width="14" height="86" rx="7"/>
+    <rect x="140" y="112" width="14" height="60" rx="7"/>
+    <rect x="166" y="96" width="14" height="76" rx="7"/>
+    <rect x="192" y="132" width="14" height="40" rx="7" opacity="0.78"/>
+  </g>
+
+  <rect x="62" y="184" width="144" height="4" rx="2" fill="#ffffff" fill-opacity="0.22"/>
+  <circle cx="174" cy="186" r="7" fill="#5ff2ff" stroke="#0b0d13" stroke-width="2.5"/>
+
+  <circle cx="54" cy="34" r="4" fill="#5ff2ff"/>
+  <circle cx="70" cy="34" r="4" fill="#ff6fa5"/>
+</svg>

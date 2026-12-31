@@ -1,0 +1,6 @@
+# Python dependency for Spotify Cyber HUD.
+#
+# On Linux, the recommended way to install PyQt5 is your distribution's
+# package (for example python3-pyqt5 on Debian/Ubuntu/Mint or python3-qt5 on
+# Fedora), because it includes the matching system Qt libraries.
+PyQt5>=5.15
