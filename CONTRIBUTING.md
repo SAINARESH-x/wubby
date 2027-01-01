@@ -7,7 +7,7 @@ Thanks for your interest in improving Wubby! This is an independent community pr
 Please open a GitHub issue with:
 
 - Your distribution, desktop environment, and whether the session is **X11 or Wayland** (Wayland is currently unsupported; reports are still useful for tracking).
-- The release version (for example v0.2.0).
+- The release version (for example v0.3.0).
 - Clear steps to reproduce and the exact error message.
 - Relevant terminal output or log lines with personal information removed.
 

@@ -2,21 +2,26 @@
 """Wubby — smoked-glass Spotify controller for Linux desktops.
 
 All playback control, metadata and album art continue to use MPRIS through
-playerctl (the original behaviour).  Optional Spotify Web API integration
-(OAuth 2.0 Authorization Code + PKCE, no client secret) adds real playlist
-browsing, truthful playback-source labels and Liked Songs.  Credentials are
-stored locally in ~/.config/wubby/auth.json with owner-only
-permissions and are never logged.
+playerctl (the original behaviour).  A built-in X11 global shortcut
+(Win+Alt+M, via libX11/ctypes) toggles the HUD; a hidden helper started at
+login or by --start-helper keeps the shortcut available.  Optional Spotify
+Web API integration (OAuth 2.0 Authorization Code + PKCE, no client secret)
+adds real playlist browsing, truthful playback-source labels and Liked
+Songs.  Credentials are stored locally in ~/.config/wubby/auth.json with
+owner-only permissions and are never logged.
 """
 
 import base64
 import colorsys
+import ctypes
+import ctypes.util
 import hashlib
 import json
 import math
 import os
 import re
 import secrets
+import select
 import shutil
 import socket
 import subprocess
@@ -60,6 +65,10 @@ DASHBOARD_URL = "https://developer.spotify.com/dashboard"
 REDIRECT_PORT = 8888
 REDIRECT_PATH = "/callback"
 CLIENT_ID_ENV = "WUBBY_CLIENT_ID"
+
+# Built-in X11 global show/hide shortcut: Win (Super/Meta) + Alt + M.
+HOTKEY_LABEL = "Win+Alt+M"
+HOTKEY_KEY = "m"
 
 # Scopes used by the optional Web API features:
 #   playlist-read-private / playlist-read-collaborative -> real playlist list
@@ -5037,7 +5046,7 @@ def _track_id_from(trackid, xesam):
 
 
 class HUD(QWidget):
-    def __init__(self):
+    def __init__(self, start_hidden=False):
         super().__init__()
 
         self.setWindowTitle(TITLE)
@@ -5375,11 +5384,16 @@ class HUD(QWidget):
         self._update_feature_widgets()
         self._update_heart_tooltip()
         self._sync_action_widgets()
-        self._sync_cava_feed()
-        self.refresh()
-
-        if self.auth.is_connected():
-            QTimer.singleShot(150, self._bootstrap_web)
+        self._web_bootstrap_pending = False
+        if start_hidden:
+            # Background helper: stay completely idle until the first show.
+            self._set_live_timers(False)
+            self._web_bootstrap_pending = self.auth.is_connected()
+        else:
+            self._sync_cava_feed()
+            self.refresh()
+            if self.auth.is_connected():
+                QTimer.singleShot(150, self._bootstrap_web)
 
     # ------------------------------------------------------------------ paint
     def paintEvent(self, event):
@@ -7842,7 +7856,7 @@ class HUD(QWidget):
 
     # --------------------------------------------------- native window policy
     def _guard_native_window(self):
-        if self._native_exposed:
+        if self._native_exposed or not self.isVisible():
             return
         if spotify_running():
             self._hide_native_if_background()
@@ -7858,7 +7872,7 @@ class HUD(QWidget):
             self.activateWindow()
 
     def _suppress_tick(self):
-        if self._native_exposed:
+        if self._native_exposed or not self.isVisible():
             self._suppress_until = 0.0
             self._native_suppress_timer.stop()
             return
@@ -7948,8 +7962,32 @@ class HUD(QWidget):
         self.hide()
         show_spotify()
 
+    def _set_live_timers(self, active):
+        """Run polling/window timers only while the HUD is shown."""
+        if not hasattr(self, "refresh_timer"):
+            return
+        if active:
+            if not self.progress_timer.isActive():
+                self.progress_timer.start(100)
+            if not self.refresh_timer.isActive():
+                self.refresh_timer.start(1000)
+            if not self._native_guard_timer.isActive():
+                self._native_guard_timer.start(350)
+        else:
+            self.progress_timer.stop()
+            self.refresh_timer.stop()
+            self._native_guard_timer.stop()
+            self._native_suppress_timer.stop()
+            self.start_timer.stop()
+
+    def enter_hidden_mode(self):
+        """Start as a background shortcut listener without showing the HUD."""
+        self._set_live_timers(False)
+
     def show_hud(self):
         self._native_exposed = False
+        self._set_live_timers(True)
+        self.refresh()
         self.ensure_spotify()
         self._update_feature_widgets()
         self.show()
@@ -7961,6 +7999,10 @@ class HUD(QWidget):
         self.apply_window_rules()
         self._focus_restore_until = time.monotonic() + 4.0
         self._suppress_native_soon()
+        if self._web_bootstrap_pending:
+            self._web_bootstrap_pending = False
+            if self.auth.is_connected():
+                QTimer.singleShot(150, self._bootstrap_web)
 
     def apply_window_rules(self):
         def apply():
@@ -7990,6 +8032,7 @@ class HUD(QWidget):
         self._close_all_overlays()
         self._remove_app_filter()
         self._viz_timer.stop()
+        self._set_live_timers(False)
         if self._cava_feed is not None:
             self._cava_feed.stop()
         self._cava_ok = False
@@ -8174,11 +8217,280 @@ class HUD(QWidget):
 
 
 # ---------------------------------------------------------------------------
-# Socket controller + entry point (behaviour preserved from the original)
+# Built-in X11 global shortcut (Win+Alt+M) via libX11 and ctypes
+# ---------------------------------------------------------------------------
+class _X11ErrorEvent(ctypes.Structure):
+    _fields_ = [
+        ("type", ctypes.c_int),
+        ("display", ctypes.c_void_p),
+        ("resourceid", ctypes.c_ulong),
+        ("serial", ctypes.c_ulong),
+        ("error_code", ctypes.c_ubyte),
+        ("request_code", ctypes.c_ubyte),
+        ("minor_code", ctypes.c_ubyte),
+    ]
+
+
+class _X11KeyEvent(ctypes.Structure):
+    _fields_ = [
+        ("type", ctypes.c_int),
+        ("serial", ctypes.c_ulong),
+        ("send_event", ctypes.c_int),
+        ("display", ctypes.c_void_p),
+        ("window", ctypes.c_ulong),
+        ("root", ctypes.c_ulong),
+        ("subwindow", ctypes.c_ulong),
+        ("time", ctypes.c_ulong),
+        ("x", ctypes.c_int),
+        ("y", ctypes.c_int),
+        ("x_root", ctypes.c_int),
+        ("y_root", ctypes.c_int),
+        ("state", ctypes.c_uint),
+        ("keycode", ctypes.c_uint),
+        ("same_screen", ctypes.c_int),
+    ]
+
+
+class _X11Event(ctypes.Union):
+    _fields_ = [
+        ("type", ctypes.c_int),
+        ("xkey", _X11KeyEvent),
+        ("pad", ctypes.c_long * 24),
+    ]
+
+
+_X11_ERROR_CODES = []
+_X11_ERROR_HANDLER_TYPE = ctypes.CFUNCTYPE(
+    ctypes.c_int, ctypes.c_void_p, ctypes.POINTER(_X11ErrorEvent)
+)
+
+
+def _x11_error_handler(display, event):
+    try:
+        _X11_ERROR_CODES.append(
+            (int(event.contents.error_code), int(event.contents.request_code))
+        )
+    except Exception:
+        pass
+    return 0
+
+
+# Keep a permanent reference: Xlib stores the function pointer process-wide.
+_X11_ERROR_HANDLER = _X11_ERROR_HANDLER_TYPE(_x11_error_handler)
+
+
+class X11GlobalHotkey(QObject):
+    """Register Win+Alt+M on the X11 root window.
+
+    Qt has no global-hotkey API, so this uses the system libX11 through
+    ctypes (no new Python package).  A private Xlib connection is read by a
+    daemon thread; activation is emitted as a Qt signal on the main thread.
+    Registration failures are non-fatal and logged so basic mode and manual
+    desktop shortcuts still work.
+    """
+
+    activated = pyqtSignal()
+
+    MOD_ALT = 1 << 3       # Mod1Mask
+    MOD_WIN = 1 << 6       # Mod4Mask (Super / Meta / Win)
+    LOCK_MASK = 1 << 1     # Caps Lock
+    NUM_LOCK_MASK = 1 << 4 # Num Lock (usually Mod2Mask)
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._stop = threading.Event()
+        self._ready = threading.Event()
+        self._thread = None
+        self._error = ""
+
+    def start(self):
+        if self._thread is not None and self._thread.is_alive():
+            return
+        if not os.environ.get("DISPLAY"):
+            self._warn("no X11 DISPLAY is set")
+            return
+        self._stop.clear()
+        self._ready.clear()
+        self._error = ""
+        self._thread = threading.Thread(
+            target=self._run, name="wubby-hotkey", daemon=True
+        )
+        self._thread.start()
+        self._ready.wait(2.0)
+        if self._error:
+            self._warn(self._error)
+
+    def stop(self):
+        self._stop.set()
+        thread = self._thread
+        if thread is not None and thread.is_alive():
+            thread.join(timeout=1.5)
+        self._thread = None
+
+    @staticmethod
+    def _load_x11():
+        candidates = ["libX11.so.6"]
+        found = ctypes.util.find_library("X11")
+        if found and found not in candidates:
+            candidates.append(found)
+        last_error = None
+        for name in candidates:
+            try:
+                return ctypes.CDLL(name)
+            except OSError as exc:
+                last_error = exc
+        raise OSError("libX11 could not be loaded (%s)" % last_error)
+
+    @staticmethod
+    def _configure(lib):
+        lib.XOpenDisplay.argtypes = [ctypes.c_char_p]
+        lib.XOpenDisplay.restype = ctypes.c_void_p
+        lib.XCloseDisplay.argtypes = [ctypes.c_void_p]
+        lib.XCloseDisplay.restype = ctypes.c_int
+        lib.XDefaultRootWindow.argtypes = [ctypes.c_void_p]
+        lib.XDefaultRootWindow.restype = ctypes.c_ulong
+        lib.XKeysymToKeycode.argtypes = [ctypes.c_void_p, ctypes.c_ulong]
+        lib.XKeysymToKeycode.restype = ctypes.c_uint
+        lib.XGrabKey.argtypes = [
+            ctypes.c_void_p, ctypes.c_int, ctypes.c_uint, ctypes.c_ulong,
+            ctypes.c_int, ctypes.c_int, ctypes.c_int,
+        ]
+        lib.XGrabKey.restype = ctypes.c_int
+        lib.XUngrabKey.argtypes = [
+            ctypes.c_void_p, ctypes.c_int, ctypes.c_uint, ctypes.c_ulong,
+        ]
+        lib.XUngrabKey.restype = ctypes.c_int
+        lib.XSync.argtypes = [ctypes.c_void_p, ctypes.c_int]
+        lib.XSync.restype = ctypes.c_int
+        lib.XPending.argtypes = [ctypes.c_void_p]
+        lib.XPending.restype = ctypes.c_int
+        lib.XNextEvent.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+        lib.XNextEvent.restype = ctypes.c_int
+        lib.XConnectionNumber.argtypes = [ctypes.c_void_p]
+        lib.XConnectionNumber.restype = ctypes.c_int
+        lib.XSetErrorHandler.argtypes = [ctypes.c_void_p]
+        lib.XSetErrorHandler.restype = ctypes.c_void_p
+
+    def _warn(self, reason):
+        print(
+            "Wubby: global shortcut %s is unavailable (%s). "
+            "Bind 'wubby --toggle' manually in your desktop shortcut "
+            "settings as a fallback." % (HOTKEY_LABEL, reason),
+            file=sys.stderr,
+            flush=True,
+        )
+
+    def _run(self):
+        lib = None
+        dpy = None
+        root = 0
+        keycode = 0
+        grab_mods = []
+        previous_handler = None
+        try:
+            lib = self._load_x11()
+            self._configure(lib)
+            previous_handler = lib.XSetErrorHandler(
+                ctypes.cast(_X11_ERROR_HANDLER, ctypes.c_void_p)
+            )
+            dpy = lib.XOpenDisplay(None)
+            if not dpy:
+                self._error = "could not open the X11 display"
+                return
+            root = lib.XDefaultRootWindow(dpy)
+            keycode = int(lib.XKeysymToKeycode(dpy, ord(HOTKEY_KEY)))
+            if not keycode:
+                self._error = "key %r has no X11 keycode" % HOTKEY_KEY
+                return
+
+            detectable = False
+            xkb_repeat = getattr(lib, "XkbSetDetectableAutoRepeat", None)
+            if xkb_repeat is not None:
+                xkb_repeat.argtypes = [
+                    ctypes.c_void_p, ctypes.c_int, ctypes.POINTER(ctypes.c_int)
+                ]
+                xkb_repeat.restype = ctypes.c_int
+                supported = ctypes.c_int(0)
+                xkb_repeat(dpy, 1, ctypes.byref(supported))
+                detectable = bool(supported.value)
+
+            base = self.MOD_ALT | self.MOD_WIN
+            grab_mods = [
+                base,
+                base | self.LOCK_MASK,
+                base | self.NUM_LOCK_MASK,
+                base | self.LOCK_MASK | self.NUM_LOCK_MASK,
+            ]
+            _X11_ERROR_CODES.clear()
+            for mods in grab_mods:
+                lib.XGrabKey(dpy, keycode, mods, root, 0, 1, 1)
+            lib.XSync(dpy, 0)
+            errors = list(_X11_ERROR_CODES)
+            if errors:
+                for mods in grab_mods:
+                    lib.XUngrabKey(dpy, keycode, mods, root)
+                lib.XSync(dpy, 0)
+                grab_mods = []
+            lib.XSetErrorHandler(previous_handler)
+            previous_handler = None
+            if errors:
+                self._error = "%s is already grabbed by another application" % (
+                    HOTKEY_LABEL
+                )
+                return
+
+            self._ready.set()
+            fd = lib.XConnectionNumber(dpy)
+            pressed = False
+            last_emit = 0.0
+            event = _X11Event()
+            while not self._stop.is_set():
+                try:
+                    readable, _, _ = select.select([fd], [], [], 0.2)
+                except (OSError, ValueError):
+                    break
+                if not readable:
+                    continue
+                while lib.XPending(dpy) > 0:
+                    lib.XNextEvent(dpy, ctypes.byref(event))
+                    if event.type == 2 and event.xkey.keycode == keycode:
+                        # 2 = KeyPress
+                        now = time.monotonic()
+                        if not pressed:
+                            pressed = True
+                            if detectable or (now - last_emit >= 0.35):
+                                last_emit = now
+                                self.activated.emit()
+                    elif event.type == 3 and event.xkey.keycode == keycode:
+                        # 3 = KeyRelease
+                        pressed = False
+        except Exception as exc:
+            self._error = str(exc)
+        finally:
+            if previous_handler is not None and lib is not None:
+                try:
+                    lib.XSetErrorHandler(previous_handler)
+                except Exception:
+                    pass
+            if dpy and lib is not None:
+                try:
+                    for mods in grab_mods:
+                        lib.XUngrabKey(dpy, keycode, mods, root)
+                    lib.XSync(dpy, 0)
+                    lib.XCloseDisplay(dpy)
+                except Exception:
+                    pass
+            self._ready.set()
+
+
+# ---------------------------------------------------------------------------
+# Socket controller + entry point (extended with hidden helper + --start-helper)
 # ---------------------------------------------------------------------------
 class Controller:
-    def __init__(self, app):
-        self.hud = HUD()
+    def __init__(self, app, start_hidden=False):
+        self.hud = HUD(start_hidden=start_hidden)
+        if start_hidden:
+            self.hud.enter_hidden_mode()
 
         try:
             os.unlink(SOCKET)
@@ -8195,7 +8507,20 @@ class Controller:
         )
         self.notifier.activated.connect(self.receive)
 
-        self.hud.show_hud()
+        self.hotkey = X11GlobalHotkey(app)
+        self.hotkey.activated.connect(self.hud.toggle)
+        self.hotkey.start()
+        app.aboutToQuit.connect(self.hotkey.stop)
+
+        if start_hidden:
+            print(
+                "Wubby: background helper started hidden; press %s to toggle "
+                "the HUD." % HOTKEY_LABEL,
+                file=sys.stderr,
+                flush=True,
+            )
+        else:
+            self.hud.show_hud()
 
     def receive(self):
         try:
@@ -8222,9 +8547,26 @@ def send_command(command):
 
 
 
+def _spawn_daemon(extra_args=()):
+    cache_dir = Path.home() / ".cache"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    log = open(cache_dir / "wubby.log", "a")
+    try:
+        subprocess.Popen(
+            [sys.executable, __file__, "--daemon", *extra_args],
+            stdin=subprocess.DEVNULL,
+            stdout=log,
+            stderr=log,
+            start_new_session=True
+        )
+    finally:
+        log.close()
+
+
 def main():
-    if len(sys.argv) > 1 and sys.argv[1] in ("--toggle", "--spotify"):
-        command = "toggle" if sys.argv[1] == "--toggle" else "spotify"
+    args = sys.argv[1:]
+    if args and args[0] in ("--toggle", "--spotify"):
+        command = "toggle" if args[0] == "--toggle" else "spotify"
 
         if send_command(command):
             return
@@ -8233,22 +8575,40 @@ def main():
             show_spotify()
             return
 
-        log = open(
-            Path.home() / ".cache/wubby.log", "a"
-        )
-        subprocess.Popen(
-            [sys.executable, __file__, "--daemon"],
-            stdin=subprocess.DEVNULL,
-            stdout=log,
-            stderr=log,
-            start_new_session=True
-        )
+        _spawn_daemon()
         return
 
-    if len(sys.argv) > 1 and sys.argv[1] == "--auth":
+    if args and args[0] == "--start-helper":
+        if not os.environ.get("DISPLAY"):
+            print(
+                "Wubby: no X11 DISPLAY is set; background helper not started.",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+        if send_command("noop"):
+            print("Wubby background helper is already running.")
+            return
+        _spawn_daemon(("--hidden",))
+        deadline = time.monotonic() + 3.0
+        while time.monotonic() < deadline:
+            if send_command("noop"):
+                print(
+                    "Started Wubby background helper in the background "
+                    "(%s toggles the HUD)." % HOTKEY_LABEL
+                )
+                return
+            time.sleep(0.1)
+        print(
+            "Wubby: background helper did not become ready. "
+            "See %s for details." % (Path.home() / ".cache/wubby.log"),
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
+    if args and args[0] == "--auth":
         sys.exit(cli_auth())
 
-    if len(sys.argv) > 1 and sys.argv[1] == "--disconnect":
+    if args and args[0] == "--disconnect":
         if send_command("disconnect"):
             print("Disconnected. Stored Spotify tokens were removed.")
         else:
@@ -8258,9 +8618,10 @@ def main():
                   % AUTH_FILE)
         return
 
+    start_hidden = "--daemon" in args and "--hidden" in args
     app = QApplication(sys.argv)
     app.setApplicationName("Wubby")
-    controller = Controller(app)
+    controller = Controller(app, start_hidden=start_hidden)
     sys.exit(app.exec_())
 
 

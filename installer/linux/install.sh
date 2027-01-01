@@ -5,6 +5,7 @@ set -euo pipefail
 
 APP_NAME="wubby"
 INSTALL_DESKTOP=1
+INSTALL_AUTOSTART=1
 CHECK_ONLY=0
 
 usage() {
@@ -14,15 +15,24 @@ Wubby — Linux installer (X11)
 Usage: install.sh [options]
 
 Options:
-  --check        Check dependencies and exit without installing
-  --no-desktop   Do not install the application-menu launcher or icon
-  -h, --help     Show this help
+  --check          Check dependencies and exit without installing
+  --no-desktop     Do not install the application-menu launcher or icon
+  --no-autostart   Do not install the login autostart helper or start the
+                   background helper now (the Win+Alt+M shortcut then works
+                   after you launch Wubby yourself)
+  -h, --help       Show this help
 
 This script installs only for the current user:
   ~/.local/bin/wubby
   ~/.local/share/applications/wubby.desktop  (unless --no-desktop)
   ~/.local/share/icons/hicolor/scalable/apps/wubby.svg
                                                          (unless --no-desktop)
+  ~/.config/autostart/wubby.desktop          (unless --no-autostart)
+
+The autostart helper listens for the built-in Win+Alt+M shortcut
+(Super+Alt+M) and starts hidden; it does not show the HUD until you press
+the shortcut. In an X11 session the installer also starts that hidden helper
+immediately so the shortcut works without logging out.
 
 It does not run sudo, install packages or change system configuration.
 EOF
@@ -32,6 +42,7 @@ for arg in "$@"; do
   case "$arg" in
     --check) CHECK_ONLY=1 ;;
     --no-desktop) INSTALL_DESKTOP=0 ;;
+    --no-autostart) INSTALL_AUTOSTART=0 ;;
     -h|--help) usage; exit 0 ;;
     *) printf 'Unknown option: %s\n\n' "$arg" >&2; usage >&2; exit 2 ;;
   esac
@@ -54,6 +65,8 @@ APPS_DIR="$HOME/.local/share/applications"
 ICONS_DIR="$HOME/.local/share/icons/hicolor/scalable/apps"
 DESKTOP_FILE="$APPS_DIR/$APP_NAME.desktop"
 ICON_FILE="$ICONS_DIR/$APP_NAME.svg"
+AUTOSTART_DIR="$HOME/.config/autostart"
+AUTOSTART_FILE="$AUTOSTART_DIR/$APP_NAME.desktop"
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd -- "$SCRIPT_DIR/../.." && pwd)"
@@ -85,6 +98,13 @@ import PyQt5.QtWidgets
 PY
   then
     missing+=("PyQt5 Python modules (QtCore, QtGui, QtNetwork, QtWidgets)")
+  fi
+  if ! python3 - <<'PY' >/dev/null 2>&1
+import ctypes
+ctypes.CDLL("libX11.so.6")
+PY
+  then
+    missing+=("libX11 (X11 client library, needed for the Win+Alt+M shortcut)")
   fi
 fi
 
@@ -136,11 +156,11 @@ if [ "${#missing[@]}" -gt 0 ]; then
 
 Install hints (package names can vary by distribution; run these yourself):
   Debian / Ubuntu / Linux Mint:
-    sudo apt install python3 python3-pyqt5 playerctl wmctrl xdotool x11-utils procps
+    sudo apt install python3 python3-pyqt5 libx11-6 playerctl wmctrl xdotool x11-utils procps
   Fedora:
-    sudo dnf install python3 python3-qt5 playerctl wmctrl xdotool xprop procps-ng
+    sudo dnf install python3 python3-qt5 libX11 playerctl wmctrl xdotool xprop procps-ng
   Arch Linux:
-    sudo pacman -S python python-pyqt5 playerctl wmctrl xdotool xorg-xprop procps-ng
+    sudo pacman -S python python-pyqt5 libx11 playerctl wmctrl xdotool xorg-xprop procps-ng
 
 You also need the Spotify desktop client for Linux, installed so that the
 `spotify` command is on your PATH and exposes MPRIS.
@@ -227,6 +247,47 @@ else
   printf 'Skipped desktop launcher and icon (--no-desktop).\n'
 fi
 
+# --- Login autostart + current-session background helper --------------------
+if [ "$INSTALL_AUTOSTART" -eq 1 ]; then
+  mkdir -p -- "$AUTOSTART_DIR"
+  tmp_autostart="$(mktemp "${TMPDIR:-/tmp}/wubby-autostart.XXXXXX")"
+  trap 'rm -f -- "$tmp_autostart"' EXIT
+  cat > "$tmp_autostart" <<EOF
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Wubby Background Helper
+Comment=Listens for the Win+Alt+M shortcut and toggles the Wubby HUD
+Exec="$TARGET" --daemon --hidden
+Icon=wubby
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
+EOF
+  install -m 0644 -- "$tmp_autostart" "$AUTOSTART_FILE"
+  rm -f -- "$tmp_autostart"
+  trap - EXIT
+  printf 'Installed login autostart helper: %s\n' "$AUTOSTART_FILE"
+
+  if [ -z "${DISPLAY:-}" ]; then
+    printf 'No X11 display detected; the background helper will start at your next X11 login.\n'
+  elif [ "${XDG_SESSION_TYPE:-}" = "wayland" ] || [ -n "${WAYLAND_DISPLAY:-}" ]; then
+    printf 'Wayland session detected; the built-in Win+Alt+M shortcut needs X11 and will start at an X11 login.\n'
+  else
+    if start_message="$("$TARGET" --start-helper 2>&1)"; then
+      printf '%s\n' "$start_message"
+    else
+      printf 'Warning: could not start the background helper automatically.\n' >&2
+      printf 'Launch Wubby once from the menu or run: %s --toggle\n' "$TARGET" >&2
+      if [ -n "$start_message" ]; then
+        printf '%s\n' "$start_message" >&2
+      fi
+    fi
+  fi
+else
+  printf 'Skipped login autostart helper (--no-autostart).\n'
+fi
+
 # --- Finish -----------------------------------------------------------------
 case ":${PATH:-}:" in
   *":$BIN_DIR:"*) ;;
@@ -240,17 +301,19 @@ esac
 cat <<EOF
 
 Done. Next steps:
-  1. Launch the HUD:
+  1. Press Win+Alt+M (Super+Alt+M) to show or hide the HUD.
+     Wubby registers this shortcut automatically while its background helper
+     is running; no manual keyboard-shortcut setup is needed. You can also
+     choose "Wubby" from your application menu or run:
        $TARGET --toggle
-     or choose "Wubby" from your application menu.
-  2. Recommended: assign a global keyboard shortcut in your desktop settings to:
-       $TARGET --toggle
-     The HUD does not register a global shortcut by itself.
+  2. If another application already owns Win+Alt+M, Wubby logs a warning in
+     ~/.cache/wubby.log. Free that shortcut, or bind $TARGET --toggle
+     manually in your desktop's custom shortcut settings.
   3. Optional Spotify Web API features (playlists, Liked Songs, Connect devices)
      need your own free Spotify Developer app. Open the top pill in the HUD and
      choose "Connect Spotify...", or run:
        $TARGET --auth
-     Guide: $REPO_ROOT/docs/spotify-developer-setup.md
+     Illustrated setup guide: $REPO_ROOT/docs/spotify-developer-setup.md
   4. Uninstall from the repository folder:
        $REPO_ROOT/installer/linux/uninstall.sh
 EOF

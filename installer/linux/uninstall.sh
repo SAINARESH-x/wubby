@@ -25,11 +25,13 @@ By default this script removes:
   ~/.local/bin/wubby
   ~/.local/share/applications/wubby.desktop
   ~/.local/share/icons/hicolor/scalable/apps/wubby.svg
+  ~/.config/autostart/wubby.desktop
   ~/.cache/wubby.sock
   ~/.cache/wubby.log
 
 It keeps ~/.config/wubby (preferences and saved Spotify tokens)
 unless --purge is given. Backups named wubby.bak.* are left intact.
+A running background helper is reported but not terminated.
 EOF
 }
 
@@ -59,6 +61,8 @@ APPS_DIR="$HOME/.local/share/applications"
 DESKTOP_FILE="$APPS_DIR/$APP_NAME.desktop"
 ICONS_DIR="$HOME/.local/share/icons/hicolor/scalable/apps"
 ICON_FILE="$ICONS_DIR/$APP_NAME.svg"
+AUTOSTART_DIR="$HOME/.config/autostart"
+AUTOSTART_FILE="$AUTOSTART_DIR/$APP_NAME.desktop"
 CACHE_DIR="$HOME/.cache"
 SOCKET_FILE="$CACHE_DIR/$APP_NAME.sock"
 LOG_FILE="$CACHE_DIR/$APP_NAME.log"
@@ -91,6 +95,7 @@ remove_file() {
 remove_file "$TARGET" "application"
 remove_file "$DESKTOP_FILE" "desktop launcher"
 remove_file "$ICON_FILE" "icon"
+remove_file "$AUTOSTART_FILE" "login autostart helper"
 remove_file "$SOCKET_FILE" "runtime socket"
 remove_file "$LOG_FILE" "runtime log"
 
